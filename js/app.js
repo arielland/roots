@@ -361,6 +361,16 @@
         '<button type="button" class="link" data-cheat="' + mishkal.item.id + '">בלוח העזר ←</button></p>');
     }
 
+    // --- niqqud
+    const nq = window.Niqqud ? Niqqud.analyze(text, {
+      codes: morph.slice(1).split("/"),
+      roles: a.segments.map((s) => s.role),
+      root: roots.length ? [...roots[0].root].filter((ch) => ch >= "א" && ch <= "ת") : [],
+      maqaf: !!(tok[3] && tok[3].includes("־")),
+      verseEnd: i === state.book.chapters[state.chapter][v].length - 1 && (q < 0 || q === tok[4].length - 1),
+    }) : null;
+    if (nq) h.push(niqqudHTML(nq));
+
     // --- grammar notes
     const notes = a.segments.flatMap((s) => s.notes);
     if (notes.length) {
@@ -395,6 +405,34 @@
         if (top > window.innerHeight * 0.38 || top < 60) window.scrollBy({ top: top - want, behavior: "smooth" });
       }
     }
+  }
+
+  function niqqudHTML(nq) {
+    const h = ["<h3>ניקוד</h3>"];
+    if (nq.syllables.length) {
+      h.push('<div class="nq-syls" aria-label="חלוקה להברות">');
+      nq.syllables.forEach((s, k) => {
+        if (k) h.push('<span class="nq-dash">-</span>');
+        const kind = s.half ? "חצי הברה" : s.closed ? "סגורה" : "פתוחה";
+        h.push('<span class="nq-syl' + (s.half ? " half" : "") + (s.stressed ? " stressed" : "") + '" title="' +
+          (s.half ? "שווא נע או חטף: תנועה חטופה שאינה הברה שלמה" : "הברה " + kind + (s.doubled ? " – נסגרת בחצי הראשון של אות דגושה" : "")) +
+          (s.stressed ? ", מוטעמת" : "") + '"><span class="nq-syl-text">' + esc(s.text) + '</span><span class="nq-syl-kind">' + kind + "</span></span>");
+      });
+      h.push("</div>");
+    }
+    if (nq.stress) h.push('<p class="nq-stress">' + esc(nq.stress) + (nq.syllables.some((s) => s.stressed) ? ' <span class="muted">(ההברה המוטעמת מודגשת)</span>' : "") + "</p>");
+    h.push('<div class="nq-letters">');
+    for (const l of nq.letters) {
+      h.push('<div class="nq-row' + (l.role !== "cons" ? " silent" : "") + '"><div class="nq-letter">' + esc(l.text) + "</div><ul>" +
+        (l.items.length ? l.items.map(([t, e]) => "<li><b>" + esc(t) + ":</b> " + esc(e) + "</li>").join("") : '<li class="muted">' + esc(l.name) + " בלי סימני ניקוד.</li>") +
+        "</ul></div>");
+    }
+    h.push("</div>");
+    if (nq.notes.length) {
+      h.push('<ul class="notes nq-notes">' + nq.notes.map(([t, e]) => "<li><b>" + esc(t) + ":</b> " + esc(e) + "</li>").join("") + "</ul>");
+    }
+    h.push('<p class="muted">הזיהוי אוטומטי, לפי כללי הניקוד; קמץ קטן ושווא נע או נח אינם מסומנים בטקסט, ולכן מה שמסומן "משוער" נקבע לפי הכלל ועלול לטעות.</p>');
+    return h.join("");
   }
 
   function openPanel() {
